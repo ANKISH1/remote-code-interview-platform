@@ -1,0 +1,120 @@
+<h1>
+    Interview
+</h1>
+<h2>{{interview.problem.title}}</h2>
+<pre>
+    {{interview.problem.description}}
+</pre>
+
+<label for="language">Language:</label>
+<select id="language">
+    <option value="python">Python</option>
+    <option value="c">C</option>
+    <option value="cpp">C++</option>
+</select>
+
+<br>
+<hr>
+
+<textarea id="code" rows="8" cols="80">
+</textarea>
+
+<br><br>
+
+<textarea id="input" rows="3" cols="80">
+</textarea>
+
+<br><br>
+
+<button id="run-btn">Run</button>
+<hr>
+
+<button id = "submit-btn"> Submit</button>
+<div id="verdict" style="margin-top: 10px; font-weight: bold;"></div>
+
+
+
+<pre id="output"></pre>
+
+<hr>
+
+<h3>Previous Submissions</h3>
+
+{% if submissions %}
+<ul id="submission-list">
+    {% for s in submissions %}
+        <li>
+            {{s.status}}({{s.passed}}/{{s.total}}) - {{s.created_at}}
+        </li>
+    {% endfor %}    
+</ul>
+{% else %}
+<p> No submissions yet.</p>  
+
+{% endif %}
+
+<script>
+    document.getElementById("run-btn").onclick= function(){
+        const code = document.getElementById("code").value;
+        const input =  document.getElementById("input").value;
+        const language = document.getElementById("language").value;
+        // console.log("LANGUAGE (JS):", language, typeof language);
+
+        fetch("/api/run/",{
+            method: "POST",
+            headers: {
+                "Content-Type":"application/json"
+            },
+            body:JSON.stringify({
+                code:code,
+                input:input,
+                language:language
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById("output").innerText = data.stdout || data.stderr;
+        });
+    };
+
+
+    document.getElementById("submit-btn").onclick = function () {
+
+    const code = document.getElementById("code").value;
+    const language = document.getElementById("language").value;
+
+
+    fetch("/api/submit/{{ interview.access_token }}/", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            code: code,
+            language: language
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        const verdictBox = document.getElementById("verdict");
+
+        if (data.status === "PASSED") {
+            verdictBox.innerText = `PASSED (${data.passed}/${data.total})`;
+            verdictBox.style.color = "green";
+        } else {
+            verdictBox.innerText = `FAILED (${data.passed}/${data.total})`;
+            verdictBox.style.color = "red";
+        }
+    
+        const list = document.getElementById("submission-list");
+        if (list){
+            const item = document.createElement("li");
+            item.innerText = `${data.status} (${data.passed}/${data.total}) — just now`;
+            list.prepend(item);
+        }
+    });
+};
+</script>
+
+<p>Candidate:{{interview.candidate_name}}</p>
+<p>Interview Active</p>
